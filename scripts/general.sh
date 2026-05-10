@@ -1648,7 +1648,7 @@ function webseed ()
 	# when selecting china mirrors, use only China mirror, others are very slow there
 	if [[ $DOWNLOAD_MIRROR == china ]]; then
 		WEBSEED=(
-		https://mirrors.tuna.tsinghua.edu.cn/armbian-releases/
+		https://mirrors.aliyun.com/armbian-releases/
 		)
 	elif [[ $DOWNLOAD_MIRROR == bfsu ]]; then
 		WEBSEED=(
@@ -1674,7 +1674,7 @@ download_and_verify()
 	local dirname=${filename//.tar.xz}
 
         if [[ $DOWNLOAD_MIRROR == china ]]; then
-			local server="https://mirrors.tuna.tsinghua.edu.cn/armbian-releases/"
+			local server="https://mirrors.aliyun.com/armbian-releases/"
 		elif [[ $DOWNLOAD_MIRROR == bfsu ]]; then
 			local server="https://mirrors.bfsu.edu.cn/armbian-releases/"
 		else
@@ -1694,7 +1694,7 @@ download_and_verify()
 	timeout 10 curl --head --fail --silent ${server}${remotedir}/${filename} 2>&1 >/dev/null
 	if [[ $? -ne 7 && $? -ne 22 && $? -ne 0 ]]; then
 		display_alert "Timeout from $server" "retrying" "info"
-		server="https://mirrors.tuna.tsinghua.edu.cn/armbian-releases/"
+		server="https://mirrors.aliyun.com/armbian-releases/"
 
 		# switch to another china mirror if tuna timeouts
 		timeout 10 curl --head --fail --silent ${server}${remotedir}/${filename} 2>&1 >/dev/null
