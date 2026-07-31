@@ -557,6 +557,52 @@ CUSTOM_KERNEL_CONFIG
 
 	[[ $(type -t family_tweaks_kernel) == function ]] && family_tweaks_kernel
 
+	display_alert "Creating perf bundle" "$version" "info"
+	local perf_bundle_name perf_bundle_dir
+	perf_bundle_name="perf-${version}-${LINUXFAMILY}_${REVISION}_${ARCH}.tar.gz"
+	perf_bundle_dir=$(mktemp -d)
+	chmod 700 "${perf_bundle_dir}"
+
+	local perf_bundle_file
+	for perf_bundle_file in \
+		"${kerneldir}/.config" \
+		"${kerneldir}/vmlinux" \
+		"${kerneldir}/System.map" \
+		"${kerneldir}/arch/${ARCHITECTURE}/boot/Image" \
+		"${kerneldir}/Module.symvers" \
+		"${kerneldir}/modules.order"; do
+		[[ -f ${perf_bundle_file} ]] && cp -a "${perf_bundle_file}" "${perf_bundle_dir}/"
+	done
+
+	local perf_dtb_debs=() perf_headers_debs=() perf_image_debs=() perf_bundle_debs=()
+	shopt -s nullglob
+	perf_dtb_debs=("${DEB_STORAGE}"/linux-dtb-*"_${REVISION}_${ARCH}.deb")
+	perf_headers_debs=("${DEB_STORAGE}"/linux-headers-*"_${REVISION}_${ARCH}.deb")
+	perf_image_debs=("${DEB_STORAGE}"/linux-image-*"_${REVISION}_${ARCH}.deb")
+	shopt -u nullglob
+	perf_bundle_debs=("${perf_dtb_debs[@]}" "${perf_headers_debs[@]}" "${perf_image_debs[@]}")
+	((${#perf_bundle_debs[@]} > 0)) && cp -a "${perf_bundle_debs[@]}" "${perf_bundle_dir}/"
+
+	local required_perf_file
+	for required_perf_file in .config vmlinux System.map Image; do
+		if [[ ! -f ${perf_bundle_dir}/${required_perf_file} ]]; then
+			rm -rf "${perf_bundle_dir}"
+			exit_with_error "Perf bundle file not found" "${required_perf_file}"
+		fi
+	done
+
+	if ((${#perf_dtb_debs[@]} == 0 || ${#perf_headers_debs[@]} == 0 || ${#perf_image_debs[@]} == 0)); then
+		rm -rf "${perf_bundle_dir}"
+		exit_with_error "Perf bundle kernel DEBs not found" "${DEB_STORAGE}"
+	fi
+
+	tar -C "${perf_bundle_dir}" -czf "${DEB_STORAGE}/${perf_bundle_name}" . || {
+		rm -rf "${perf_bundle_dir}"
+		exit_with_error "Failed creating perf bundle" "${perf_bundle_name}"
+	}
+	rm -rf "${perf_bundle_dir}"
+	display_alert "Created perf bundle" "${DEB_STORAGE}/${perf_bundle_name}" "info"
+
 	# store git hash to the file and create a change log
 	#HASHTARGET="${EXTER}/cache/hash"$([[ ${BETA} == yes ]] && echo "-beta")"/linux-image-${BRANCH}-${LINUXFAMILY}"
 	#OLDHASHTARGET=$(head -1 "${HASHTARGET}.githash" 2>/dev/null)
